@@ -47,6 +47,10 @@ export function useExpenseForm({ initialData, onSubmit }: UseExpenseFormProps) {
 
     if (!formData.date) {
       newErrors.date = "Date is required";
+    } else if (formData.date > formatDate(new Date())) {
+      // Reject future dates even if the user bypasses the picker's max and
+      // types a date manually. (BONUS-001)
+      newErrors.date = "Date cannot be in the future";
     }
 
     setErrors(newErrors);
