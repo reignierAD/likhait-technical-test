@@ -13,6 +13,12 @@ interface ExpenseFormProps {
   onSubmit: (data: ExpenseFormData) => Promise<void>;
   onCancel?: () => void;
   submitLabel?: string;
+  /**
+   * Category names to offer in the dropdown. Defaults to the built-in list so
+   * existing callers keep working; HistoryPage passes the live list from the
+   * backend so newly created categories show up. (FEATURE-001)
+   */
+  categories?: readonly string[];
 }
 
 export function ExpenseForm({
@@ -20,6 +26,7 @@ export function ExpenseForm({
   onSubmit,
   onCancel,
   submitLabel = "Add Expense",
+  categories = EXPENSE_CATEGORIES,
 }: ExpenseFormProps) {
   const { formData, errors, isSubmitting, handleChange, handleSubmit } =
     useExpenseForm({
@@ -39,7 +46,7 @@ export function ExpenseForm({
     marginTop: "0.5rem",
   };
 
-  const categoryOptions = EXPENSE_CATEGORIES.map((category) => ({
+  const categoryOptions = categories.map((category) => ({
     value: category,
     label: category,
   }));
