@@ -16,12 +16,46 @@ RSpec.describe "Api::Expenses", type: :request do
       expect(json.length).to eq(2)
     end
 
-    it "returns expenses in descending order by created_at" do
+    it "orders expenses sharing a date by created_at descending as a tiebreaker" do
       get "/api/expenses"
 
       json = JSON.parse(response.body)
       expect(json.first["id"]).to eq(expense2.id)
       expect(json.last["id"]).to eq(expense1.id)
+    end
+
+    it "orders expenses by expense date descending, regardless of creation order (BUG-001)" do
+      # Created most recently, but has the oldest expense date, so it must appear
+      # last even though its created_at is the newest.
+      older_by_date = Expense.create!(
+        description: "Older purchase",
+        amount: 75.00,
+        category: food_category,
+        date: Date.today - 5
+      )
+
+      get "/api/expenses"
+
+      json = JSON.parse(response.body)
+      expect(json.first["id"]).to eq(expense2.id)
+      expect(json.last["id"]).to eq(older_by_date.id)
+    end
+
+    it "filters by expense date, not created_at, when year and month are given" do
+      last_month = Date.today.prev_month
+      old_expense = Expense.create!(
+        description: "Last month purchase",
+        amount: 42.00,
+        category: food_category,
+        date: last_month
+      )
+
+      get "/api/expenses", params: { year: Date.today.year, month: Date.today.month }
+
+      json = JSON.parse(response.body)
+      ids = json.map { |e| e["id"] }
+      expect(ids).to include(expense1.id, expense2.id)
+      expect(ids).not_to include(old_expense.id)
     end
   end
 
